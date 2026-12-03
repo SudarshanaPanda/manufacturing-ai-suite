@@ -139,7 +139,7 @@ These guards remove judgment drift on identical facts (the same finding must not
 2. **One root cause = one defect.** Do NOT record the same underlying gap as Critical on two different rules. Rules 12.1 and 12.2 are distinct: **12.1** = a ready-to-use sample input is bundled or auto-downloaded; **12.2** = a command or container to simulate the live input is documented. A documented simulator that requires the user to point it at their own file **still satisfies 12.2 (PASS)** — the absence of a bundled file is solely a **12.1** finding.
 3. **Self-signed trust.** Evaluate rule 7.1's documentation requirement even if no
    trust error was observed; apply its Major classification only when its stated
-   conditions are met. Follow the diagnostic procedure in `remote-access.md`.
+   conditions are met. Follow the scoped TLS procedure in `remote-access.md`.
    Do not count the same trust gap under UI rules. Recovered access can support
    7.6 PASS only if the functional result is verified; it does not erase a 7.1 FAIL.
 

@@ -23,7 +23,7 @@ compatibility: >-
   is an opt-in fallback; see references/remote-access.md for the selection policy.
 metadata:
   author: open-edge-platform
-  version: "1.21.0"
+  version: "1.21.1"
   tags: validation, onboarding, qa, docker-compose, helm, kubernetes, edge-ai
 ---
 
@@ -34,8 +34,8 @@ Validate the get-started experience of a containerized application from the pers
 | Field | Value |
 |-------|-------|
 | Skill ID | onboarding-validation |
-| Version | 1.21.0 |
-| Date | 2026-11-25 |
+| Version | 1.21.1 |
+| Date | 2026-11-27 |
 | Trigger | Validation prompt (see `example-prompts/01-validate-onboarding.md`) |
 | Input | GitHub URL of application + deployment method |
 | Output | Markdown report in `./validation-reports/` + process log in `./validation-logs/` |
@@ -94,6 +94,8 @@ The agent MUST follow this procedure to avoid using stale or pre-existing worksp
 
 Application rules grade the documented experience; they do not authorize extra runtime restrictions or skipping documented steps to satisfy a criterion.
 
+When the operator declares the validation target dedicated and authorizes the installation guide, execute its documented steps, including `sudo`, without repeated approval requests. Apply the target authorization and safety boundaries in `references/remote-access.md`; this declaration does not authorize changes to the observer host or unrelated resources.
+
 1. **Work in an isolated directory and start the process log.** Create a fresh directory outside the workspace; stop if creation or entry fails. Record non-sensitive commands and output. Secret protection takes precedence over recording: run steps that may reveal secrets through a secure, unrecorded channel, with tracing off. Log only a redacted note and safe evidence. If no such channel is available, do not run the step. For an interactive terminal:
    ```bash
    WORK_DIR="$(mktemp -d /tmp/validation-<app-name>-XXXXXXXX)" && cd "$WORK_DIR"
@@ -129,6 +131,7 @@ One safe recovery attempt per failed step is permitted when the evidence identif
 
 - **Unambiguous documentation typo:** correct only the command text (for example, fix the spelling of an argument whose intended form is confirmed by the pinned checkout or tool help). Do not execute an unsafe command just to observe failure; cite the defect and explain why it was not run.
 - **Same artifact, different download method:** use an authorized client or a verified official alternate URL for the exact documented artifact/version. Preserve the expected destination and verify identity using a documented checksum, signature, or immutable official reference. Do not use an unverified mirror, infer a new version, or bypass authentication or integrity checks.
+- **Missing basic utility:** apply the minimal utility preparation in `references/remote-access.md` on the authorized dedicated target, then resume the affected step only if it is safe to retry. Preserve any finding about an omitted application prerequisite; preparing a validator-only utility is not an application defect.
 - **Validator access:** use only the endpoint mapping, scoped TLS handling, or browser fallback in `references/remote-access.md`. Follow its readiness and consent checks. Switching observers does not permit replaying an application action.
 
 Do not edit source, deployment manifests, application ports, or undocumented configuration; do not swap inputs, models, or deployment methods, increase permissions, or weaken security controls. If the correction is ambiguous, unsafe, or fails, continue only with independent checks.

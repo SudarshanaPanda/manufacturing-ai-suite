@@ -174,6 +174,17 @@ Minor;;BLOCKED;N/A (BLOCKED)
 Critical;;FAIL;4.0 / 10 — Poor
 EOF
 
+  gate_report "PASS" "Critical" "FAIL" "4.0 / 10 — Poor" "$WORK/intervention-base.md"
+  awk '{
+    print
+    if (/^\*\*Overall Result\*\*:/)
+      print "\n**Validation intervention**: Functional output verified after a command correction; original Critical finding remains (10.1, 7.6). See Execution Notes."
+  }' "$WORK/intervention-base.md" > "$WORK/intervention.md"
+  if ! run_checker "$WORK/intervention.md"; then
+    cat "$WORK/last-output.txt"
+    fail "An intervention disclosure changed reconciliation of a valid FAIL report."
+  fi
+
   gate_report "N/A" "" "BLOCKED" "N/A (BLOCKED)" "$WORK/blocked.md"
   awk '{ sub(/\r$/, ""); printf "%s\r\n", $0 }' "$WORK/blocked.md" > "$WORK/blocked-crlf.md"
   if ! run_checker "$WORK/blocked-crlf.md"; then
@@ -201,6 +212,17 @@ EOF
 check_skeleton_matches_rules() {
   echo "[4/6] Generated skeleton covers every rule..."
   RULES_FILE="$RULES_FILE" "$CHECKER" --emit-skeleton > "$WORK/skeleton.md"
+
+  if ! awk '
+    /^\*\*Overall Result\*\*:/ { overall=NR }
+    /^\*\*Validation intervention\*\*:/ {
+      count++
+      if (NR != overall+2) misplaced=1
+    }
+    END { exit (count != 1 || misplaced) }
+  ' "$WORK/skeleton.md"; then
+    fail "The generated skeleton must offer one intervention disclosure immediately below Overall Result."
+  fi
 
   awk -F'|' '/^\| [0-9]+[.][0-9]+ \|/ { v=$2; gsub(/ /,"",v); print v }' "$WORK/skeleton.md" \
     | sort -u > "$WORK/skeleton-ids.txt"

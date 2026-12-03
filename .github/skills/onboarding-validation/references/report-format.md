@@ -167,6 +167,23 @@ For BLOCKED, replace the heading and score bar with
 
 **Overall Result**: PASS / CONDITIONAL PASS / FAIL / BLOCKED
 
+**Validation intervention**: <one-sentence disclosure, only when applicable>
+
+Retain and fill the generator's intervention line immediately below Overall Result
+only when the validator changed or supplemented the documented application path
+to continue validation, whether the attempt succeeded or failed. State the original
+issue, intervention, outcome, and affected rule IDs; refer to Execution Notes for
+details. For example: "Functional output was verified after correcting a documented
+command typo; the original Critical finding remains (rules 10.1, 7.6). See Execution Notes."
+
+Remove the line when no such intervention occurred. Routine validator preparation
+(e.g., an evidence-collection utility, forwarding, or browser selection) does not
+qualify. An omitted application prerequisite or undocumented certificate acceptance
+does qualify; documented setup and certificate acceptance do not. Combine multiple
+interventions into one concise disclosure. This is not a new verdict or a second
+BLOCKED alert; it changes neither counts nor severity. The agent determines whether
+it applies from execution evidence; the checker does not validate that judgement.
+
 ### User Experience Summary
 
 A reader-facing view of how hard the application is to onboard. See "User Experience Score" for the model. This section has two tables. Use **plain text** for bands — do NOT use status icons here, so the U+00A0 rule does not apply.

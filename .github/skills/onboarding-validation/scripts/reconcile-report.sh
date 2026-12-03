@@ -188,6 +188,8 @@ emit_skeleton() {
 
 **Overall Result**: $RESULT_BLOCKED
 
+**Validation intervention**: <if the documented application path was changed or supplemented: original issue, intervention, outcome, affected rule IDs; see Execution Notes. Otherwise remove this line.>
+
 ### User Experience Summary
 
 **Measured UX Facts**
