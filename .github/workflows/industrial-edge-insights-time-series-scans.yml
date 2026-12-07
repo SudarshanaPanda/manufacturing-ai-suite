@@ -31,12 +31,13 @@ on:
         - shellcheck-scan
       
       application:
-        description: 'Which application to scan (time-series, multimodal or both)'
+        description: 'Which application to scan (time-series, multimodal, factory-defects or both)'
         type: choice
         options:
         - both
         - time-series
         - multimodal
+        - factory-defects
         default: both
 
   workflow_call: 
@@ -46,14 +47,28 @@ on:
         required: false
         type: string
       application:
-        description: 'Which application to scan (time-series, multimodal, or both)'
+        description: 'Which application to scan (time-series, multimodal, factory-defects, or both)'
         required: false
         type: string
         default: both
 
 jobs:   
+  validate-factory-defects-target:
+    name: Reject unsupported Factory Defects scan target
+    if: >-
+      ${{ inputs.application == 'factory-defects' &&
+          inputs.target != 'all-scans' && inputs.target != 'bandit-scan' &&
+          inputs.target != 'codeql-scan' && inputs.target != 'shellcheck-scan' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Report unsupported target
+        run: |
+          echo "::error::Unsupported scan target for factory-defects. Select all-scans, bandit-scan, codeql-scan, or shellcheck-scan."
+          exit 1
+
   trivy-fs-scan:
-    if: ${{ (inputs.target == 'trivy-fs-scan') || (inputs.target == 'all-scans') }}
+    if: ${{ ((inputs.target == 'trivy-fs-scan') || (inputs.target == 'all-scans')) && (inputs.application != 'factory-defects') }}
     permissions:
       contents: read
       packages: read          # needed for actions/checkout
@@ -142,7 +157,7 @@ jobs:
                 industrial-edge-insights-multimodal/trivy*
     
   trivy-image-scan:
-    if: ${{ (inputs.target == 'trivy-image-scan') || (inputs.target == 'all-scans') }}
+    if: ${{ ((inputs.target == 'trivy-image-scan') || (inputs.target == 'all-scans')) && (inputs.application != 'factory-defects') }}
     permissions:
       contents: read
       packages: read          # needed for actions/checkout
@@ -257,7 +272,7 @@ jobs:
               make down
 
               declare -A IMAGE_MAP_TS
-              images=$(docker compose config | grep 'image:' | awk '{print $2}')
+              images=$(docker compose -f docker-compose.yml -f docker-compose-mcp.yml config --images)
               for image in $images; do
                   image_prefix=$(echo "$image" | sed 's|/|-|g')
                   image_prefix=$(echo "$image_prefix" | cut -d':' -f1)
@@ -307,7 +322,7 @@ jobs:
 
               declare -A IMAGE_MAP_MM
 
-              images=$(docker compose config | grep 'image:' | awk '{print $2}')
+              images=$(docker compose -f docker-compose.yml -f docker-compose-mcp.yml config --images)
               for image in $images; do
                   image_prefix=$(echo "$image" | sed 's|/|-|g')
                   image_prefix=$(echo "$image_prefix" | cut -d':' -f1)
@@ -432,6 +447,46 @@ jobs:
       with:
         persist-credentials: false
 
+    - &extract-factory-heredocs
+      name: Extract factory fleet heredocs for scanning
+      if: ${{ inputs.application == 'factory-defects' || inputs.application == 'both' }}
+      run: |2
+        python3 - <<'PY'
+        import re
+        from pathlib import Path
+
+        source = Path('factory-defects-inspector-agent/fleet-setup.sh')
+        output = source.parent / 'scan-heredocs'
+        output.mkdir()
+        lines = iter(enumerate(source.read_text().splitlines()))
+        for index, line in lines:
+            if re.fullmatch(r"\s*(?:inventory_kind=\$\()?python3 -(?: .*)? <<'PY'", line):
+                delimiter = 'PY'
+                filename = f'fleet-setup-line-{index + 2}.py'
+                prefix = '\n' * (index + 1)
+            elif match := re.fullmatch(r"\s*cat > \"\$LOCAL_TMP/([\w-]+\.sh)\" <<'REMOTE'", line):
+                delimiter = 'REMOTE'
+                filename = match[1]
+                prefix = '#!/usr/bin/env bash\n' + '\n' * index
+            else:
+                continue
+
+            body = []
+            for _, content in lines:
+                if content == delimiter:
+                    break
+                body.append(content)
+            else:
+                raise SystemExit(f'Unterminated heredoc in {source}:{index + 1}')
+
+            destination = output / filename
+            with destination.open('x') as stream:
+                stream.write(prefix + '\n'.join(body) + '\n')
+            print(f'{source}:{index + 2} -> {destination}')
+        if not (any(output.glob('*.py')) and any(output.glob('*.sh'))):
+            raise SystemExit(f'Expected both Python and Bash heredocs in {source}')
+        PY
+
     - name: Run Bandit Scan
       env:
         APPLICATION: ${{ inputs.application }}
@@ -447,8 +502,17 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:/src" ghcr.io/pycqa/bandit/bandit -r /src/industrial-edge-insights-multimodal/ -f json -o /src/reports/bandit-multimodal-report.json || true >> $GITHUB_STEP_SUMMARY
           echo "Please find full report in bandit-multimodal-report.txt" >> $GITHUB_STEP_SUMMARY
         fi
-        ls -al 
-        pwd
+        if [[ "$APPLICATION" == "factory-defects" || "$APPLICATION" == "both" ]]; then
+          report_path=reports/bandit-factory-defects-report.json
+          docker run --rm -v "${{ github.workspace }}:/src" ghcr.io/pycqa/bandit/bandit --exit-zero -r /src/factory-defects-inspector-agent/ -f json -o "/src/$report_path"
+          if [[ ! -s "$report_path" ]]; then
+            echo "::error::Bandit did not produce a non-empty report at $report_path."
+            exit 1
+          fi
+          jq -e '.errors | if type != "array" then error("Missing Bandit errors array")
+            elif length == 0 then true else error("Bandit skipped files: \(map(.filename))") end' "$report_path" > /dev/null
+          echo "Please find the full report in $report_path" >> "$GITHUB_STEP_SUMMARY"
+        fi
     - name: Convert JSON to CSV
       run: |
         cat > convert_json_to_csv.py << 'EOF'
@@ -488,9 +552,10 @@ jobs:
         path: |
           reports/bandit*.json
           reports/bandit-*.csv
+          factory-defects-inspector-agent/scan-heredocs/
 
   virus-scans:
-    if: ${{ (inputs.target == 'virus-scan') || (inputs.target == 'all-scans') }}
+    if: ${{ ((inputs.target == 'virus-scan') || (inputs.target == 'all-scans')) && (inputs.application != 'factory-defects') }}
     permissions:
       contents: read
       packages: read          # needed for actions/checkout
@@ -531,7 +596,7 @@ jobs:
           reports/clamav-multimodal-report.txt
 
   DBS_job:
-    if: ${{ (inputs.target == 'dbs-scan') || (inputs.target == 'all-scans') }}
+    if: ${{ ((inputs.target == 'dbs-scan') || (inputs.target == 'all-scans')) && (inputs.application != 'factory-defects') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -585,15 +650,19 @@ jobs:
           INFLUXDB_PASSWORD=$(openssl rand -hex 10)
           VISUALIZER_GRAFANA_USER=$(cat /dev/urandom | tr -dc 'a-zA-Z' | head -c 8)
           VISUALIZER_GRAFANA_PASSWORD=$(openssl rand -hex 10)
+          MCP_USERNAME=$(cat /dev/urandom | tr -dc 'a-zA-Z' | head -c 8)
+          MCP_PASSWORD=$(openssl rand -hex 10)
 
           sed -i "s/INFLUXDB_USERNAME=.*/INFLUXDB_USERNAME=${INFLUXDB_USERNAME}/g" .env
           sed -i "s/INFLUXDB_PASSWORD=.*/INFLUXDB_PASSWORD=${INFLUXDB_PASSWORD}/g" .env
           sed -i "s/VISUALIZER_GRAFANA_USER=.*/VISUALIZER_GRAFANA_USER=${VISUALIZER_GRAFANA_USER}/g" .env
           sed -i "s/VISUALIZER_GRAFANA_PASSWORD=.*/VISUALIZER_GRAFANA_PASSWORD=${VISUALIZER_GRAFANA_PASSWORD}/g" .env
+          sed -i "s/MCP_USERNAME=.*/MCP_USERNAME=${MCP_USERNAME}/g" .env
+          sed -i "s/MCP_PASSWORD=.*/MCP_PASSWORD=${MCP_PASSWORD}/g" .env
 
           make build
           echo "Deploying using opcua ingestion"
-          make up_opcua_ingestion app=wind-turbine-anomaly-detection
+          make up_opcua_ingestion app=wind-turbine-anomaly-detection MCP=true
 
       - name: DBS download and scan for Time Series Wind Turbine Sample App
         if: ${{ (inputs.application == 'time-series') || (inputs.application == 'both') }}
@@ -614,7 +683,7 @@ jobs:
         if: ${{ (inputs.application == 'time-series') || (inputs.application == 'both') }}
         run: |
           cd industrial-edge-insights-time-series/
-          make down
+          make down MCP=true
           
       - name: Upload Scan artifact to Github
         if: ${{ (inputs.application == 'time-series') || (inputs.application == 'both') }}
@@ -659,7 +728,7 @@ jobs:
 
           make build
           echo "Deploying using mqtt ingestion"
-          make up
+          make up MCP=true
 
       - name: DBS download and scan for Multimodal Weld Defect Detection Sample App
         if: ${{ (inputs.application == 'multimodal') || (inputs.application == 'both') }}
@@ -680,7 +749,7 @@ jobs:
         if: ${{ (inputs.application == 'multimodal') || (inputs.application == 'both') }}
         run: |
           cd industrial-edge-insights-multimodal/
-          make down
+          make down MCP=true
 
       - name: Upload Scan artifact to Github
         if: ${{ (inputs.application == 'multimodal') || (inputs.application == 'both') }}
@@ -877,9 +946,60 @@ jobs:
           name: Multimodal Sample app CodeQL Reports
           path: codeql_multimodal_reports.zip
 
+  codeql-factory-defects-job:
+    name: CodeQL Scan - Factory Defects Inspector Agent Python
+    if: ${{ ((inputs.target == 'codeql-scan') || (inputs.target == 'all-scans')) && ((inputs.application == 'factory-defects') || (inputs.application == 'both')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          persist-credentials: false
+
+      - *extract-factory-heredocs
+
+      - name: Install CodeQL CLI
+        run: |
+          CODEQL_VERSION=2.26.0
+          curl -L -o codeql-bundle.tar.gz "https://github.com/github/codeql-action/releases/download/codeql-bundle-v${CODEQL_VERSION}/codeql-bundle-linux64.tar.gz"
+          tar -xzf codeql-bundle.tar.gz
+          echo "$PWD/codeql" >> "$GITHUB_PATH"
+          CODEQL_PYTHON_QUERIES_DIR=$(find "$PWD/codeql/qlpacks/codeql/python-queries" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)
+          if [[ -z "$CODEQL_PYTHON_QUERIES_DIR" ]]; then
+            echo "Failed to locate CodeQL python query pack directory" >&2
+            exit 1
+          fi
+          echo "CODEQL_PYTHON_QUERIES_DIR=$CODEQL_PYTHON_QUERIES_DIR" >> "$GITHUB_ENV"
+          echo "CODEQL_PYTHON_SUITE=$CODEQL_PYTHON_QUERIES_DIR/codeql-suites/python-code-scanning.qls" >> "$GITHUB_ENV"
+
+      - name: Run CodeQL CLI Scan
+        run: |
+          mkdir -p results-factory-defects
+          codeql database create results-factory-defects/codeql-db \
+            --language=python \
+            --source-root=factory-defects-inspector-agent \
+            --build-mode=none \
+            --overwrite
+
+          codeql database analyze results-factory-defects/codeql-db \
+            "$CODEQL_PYTHON_SUITE" \
+            --format=sarifv2.1.0 \
+            --output=results-factory-defects/python.sarif
+
+      - name: Upload CodeQL SARIF Report
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Factory Defects Inspector Agent CodeQL Report
+          path: |
+            results-factory-defects/python.sarif
+            factory-defects-inspector-agent/scan-heredocs/
+
   pylint-scans:
     name: Run Pylint Scan
-    if: ${{ (inputs.target == 'pylint-scan') || (inputs.target == 'all-scans') }}
+    if: ${{ ((inputs.target == 'pylint-scan') || (inputs.target == 'all-scans')) && (inputs.application != 'factory-defects') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -930,6 +1050,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - *extract-factory-heredocs
+
       - name: Install ShellCheck
         run: |
           sudo apt-get update -qq
@@ -948,6 +1070,27 @@ jobs:
             shellcheck --format=json $(find industrial-edge-insights-multimodal -name "*.sh") \
               > reports/shellcheck-multimodal-report.json || true
           fi
+          if [[ "$APPLICATION" == "factory-defects" || "$APPLICATION" == "both" ]]; then
+            scan_tmp=$(mktemp -d)
+            trap 'rm -rf -- "$scan_tmp"' EXIT
+            if ! find factory-defects-inspector-agent -type f -name '*.sh' -print0 > "$scan_tmp/scripts" || [[ ! -s "$scan_tmp/scripts" ]]; then
+              echo "::error::Factory Defects shell script discovery failed or found no scripts."
+              exit 1
+            fi
+            mapfile -d '' -t shell_scripts < "$scan_tmp/scripts"
+
+            scan_status=0
+            shellcheck --format=json -- "${shell_scripts[@]}" > "$scan_tmp/report.json" || scan_status=$?
+            if (( scan_status > 1 )); then
+              echo "::error::Factory Defects ShellCheck failed with exit status $scan_status."
+              exit "$scan_status"
+            fi
+            if [[ ! -s "$scan_tmp/report.json" ]]; then
+              echo "::error::Factory Defects ShellCheck produced an empty report."
+              exit 1
+            fi
+            mv -- "$scan_tmp/report.json" reports/shellcheck-factory-defects-report.json
+          fi
 
       - name: Upload ShellCheck reports
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a #v7.0.1
@@ -957,4 +1100,6 @@ jobs:
           path: |
             reports/shellcheck-timeseries-report.json
             reports/shellcheck-multimodal-report.json
+            reports/shellcheck-factory-defects-report.json
+            factory-defects-inspector-agent/scan-heredocs/
 
