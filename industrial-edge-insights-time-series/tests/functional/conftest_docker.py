@@ -385,9 +385,9 @@ def setup_wind_turbine_environment(request):
     os.chdir(original_dir)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def mcp_example_client(tmp_path_factory):
-    """Virtualenv with the MCP example client requirements, created once per module."""
+    """Virtualenv with the MCP example client requirements, created once per test session."""
     venv_python = docker_utils.setup_mcp_example_client(str(tmp_path_factory.mktemp("mcp_client") / ".venv"))
     common_utils.assert_condition(venv_python, "Failed to create the MCP example client virtualenv")
     return venv_python
