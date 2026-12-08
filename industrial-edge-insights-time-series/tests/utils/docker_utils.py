@@ -90,14 +90,20 @@ def get_container_logs(container_name, tail=None):
 def container_is_running(name, require_healthy=False):
     """Return True if a container matching ``name`` is running.
 
-    With ``require_healthy`` the container must also not be ``starting`` or ``unhealthy``;
-    containers without a healthcheck pass.
+    With ``require_healthy`` the container must be up (not restarting or paused) and not
+    ``starting`` or ``unhealthy``; containers without a healthcheck pass.
     """
     result = common_utils.exec_command(["docker", "ps", "--filter", f"name={name}", "--format", "{{.Names}}\t{{.Status}}"], capture_output=True, text=True)
     matches = [line.partition("\t") for line in result.stdout.splitlines() if name in line.partition("\t")[0]]
     if not require_healthy:
         return bool(matches)
-    return bool(matches) and not any("(health: starting)" in status or "(unhealthy)" in status for _, _, status in matches)
+    return bool(matches) and all(
+        status.startswith("Up ")
+        and "(Paused)" not in status
+        and "(health: starting)" not in status
+        and "(unhealthy)" not in status
+        for _, _, status in matches
+    )
 
 def container_exists(name):
     result = common_utils.exec_command(["docker", "ps", "-a", "--filter", f"name={name}", "--format", "{{.Names}}"], capture_output=True, text=True)
