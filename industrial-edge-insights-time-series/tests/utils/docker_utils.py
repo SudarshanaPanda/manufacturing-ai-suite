@@ -87,9 +87,17 @@ def get_container_logs(container_name, tail=None):
     cmd.append(container_name)
     return common_utils.exec_command(cmd, capture_output=True, check=True).stdout
 
-def container_is_running(name):
-    result = common_utils.exec_command(["docker", "ps", "--filter", f"name={name}", "--format", "{{.Names}}"], capture_output=True, text=True)
-    return name in result.stdout
+def container_is_running(name, require_healthy=False):
+    """Return True if a container matching ``name`` is running.
+
+    With ``require_healthy`` the container must also not be ``starting`` or ``unhealthy``;
+    containers without a healthcheck pass.
+    """
+    result = common_utils.exec_command(["docker", "ps", "--filter", f"name={name}", "--format", "{{.Names}}\t{{.Status}}"], capture_output=True, text=True)
+    matches = [line.partition("\t") for line in result.stdout.splitlines() if name in line.partition("\t")[0]]
+    if not require_healthy:
+        return bool(matches)
+    return bool(matches) and not any("(health: starting)" in status or "(unhealthy)" in status for _, _, status in matches)
 
 def container_exists(name):
     result = common_utils.exec_command(["docker", "ps", "-a", "--filter", f"name={name}", "--format", "{{.Names}}"], capture_output=True, text=True)
@@ -359,7 +367,7 @@ def wait_for_stability(seconds=30):
     time.sleep(seconds)
 
 
-def wait_until_containers_up(expected_containers, timeout=constants.WIND_TURBINE_CONTAINER_READY_TIMEOUT, poll_interval=constants.WIND_TURBINE_POLL_INTERVAL):
+def wait_until_containers_up(expected_containers, timeout=constants.WIND_TURBINE_CONTAINER_READY_TIMEOUT, poll_interval=constants.WIND_TURBINE_POLL_INTERVAL, require_healthy=False):
     """Poll docker ps until all expected containers are running, instead of sleeping blindly.
 
     Returns ``True`` as soon as every container in ``expected_containers`` is confirmed
@@ -370,22 +378,23 @@ def wait_until_containers_up(expected_containers, timeout=constants.WIND_TURBINE
         expected_containers (list): List of container name strings to wait for.
         timeout (int): Maximum seconds to wait before giving up (default: 120).
         poll_interval (int): Seconds between each poll attempt (default: 5).
+        require_healthy (bool): Also wait for containers with a healthcheck to report healthy.
 
     Returns:
         bool: True if all containers are up within the timeout, False otherwise.
     """
     logger.info(f"Polling until {len(expected_containers)} container(s) are up "
-                f"(timeout={timeout}s, interval={poll_interval}s): {expected_containers}")
+                f"(timeout={timeout}s, interval={poll_interval}s, require_healthy={require_healthy}): {expected_containers}")
     deadline = time.time() + timeout
     while time.time() < deadline:
-        not_up = [c for c in expected_containers if not container_is_running(c)]
+        not_up = [c for c in expected_containers if not container_is_running(c, require_healthy)]
         if not not_up:
             elapsed = timeout - (deadline - time.time())
             logger.info(f"✓ All containers up after ~{elapsed:.0f}s")
             return True
         logger.info(f"  Waiting — not yet up: {not_up}")
         time.sleep(poll_interval)
-    not_up = [c for c in expected_containers if not container_is_running(c)]
+    not_up = [c for c in expected_containers if not container_is_running(c, require_healthy)]
     logger.error(f"✗ Containers still not up after {timeout}s: {not_up}")
     return False
 
@@ -3013,19 +3022,19 @@ def invoke_make_check_env_variables_in_current_dir():
         return False
 
 
-def invoke_make_up_in_current_dir():
-    """Execute 'make up' command in the current directory without changing directories."""
+def invoke_make_up_in_current_dir(target="up"):
+    """Execute 'make <target>' (default 'make up') in the current directory without changing directories."""
     try:
-        logger.info("Executing 'make up' command")
-        result, output = run_command("make up", capture_output=True)
+        logger.info(f"Executing 'make {target}' command")
+        result, output = run_command(f"make {target}", capture_output=True)
 
         if result == 0:
-            logger.info("make up succeeded")
+            logger.info(f"make {target} succeeded")
             if output:
-                logger.warning(f"make up output: {output}")
+                logger.warning(f"make {target} output: {output}")
             return True
 
-        logger.error(f"make up failed with exit code: {result}")
+        logger.error(f"make {target} failed with exit code: {result}")
         if output:
             logger.error(f"Error output: {output}")
 
@@ -3038,84 +3047,21 @@ def invoke_make_up_in_current_dir():
         return False
 
     except Exception as e:
-        logger.error(f"Failed to run make up: {str(e)}")
-        return False
-
-
-def invoke_make_target_in_current_dir(target):
-    """Run `make <target>` in the current directory; returns True on success."""
-    try:
-        logger.info(f"Executing 'make {target}' command")
-        result, output = run_command(f"make {target}", capture_output=True)
-        if result == 0:
-            logger.info(f"make {target} succeeded")
-            return True
-
-        logger.error(f"make {target} failed with exit code: {result}")
-        if output:
-            logger.error(f"Error output: {output}")
-        _, status_output = run_command("make status", capture_output=True)
-        if status_output:
-            logger.info(f"make status output: {status_output}")
-        return False
-    except Exception as e:
         logger.error(f"Failed to run make {target}: {str(e)}")
         return False
 
 
-def get_container_state(name):
-    """Return (status, health) for a container; health is 'none' without a healthcheck, None if not found."""
-    result = common_utils.exec_command(
-        ["docker", "inspect", "--format",
-         "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}", name],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        return None, None
-    parts = result.stdout.split()
-    return (parts[0], parts[1]) if len(parts) == 2 else (None, None)
-
-
-def wait_until_containers_healthy(containers, timeout, interval=15):
-    """
-    Poll until every container is running and, when it defines a healthcheck, healthy.
-
-    Returns:
-        dict: {"success": bool, "states": {name: (status, health)}, "failing": [names]}
-    """
-    deadline = time.time() + timeout
-    while True:
-        states = {name: get_container_state(name) for name in containers}
-        failing = [
-            name for name, (status, health) in states.items()
-            if status != "running" or health not in ("healthy", "none")
-        ]
-        if not failing:
-            return {"success": True, "states": states, "failing": []}
-        if time.time() >= deadline:
-            logger.error(f"Containers not running/healthy after {timeout}s: { {n: states[n] for n in failing} }")
-            return {"success": False, "states": states, "failing": failing}
-        logger.info(f"Waiting for containers to become healthy: {failing}")
-        time.sleep(interval)
-
 def _verify_stack_running_and_healthy(make_target, containers):
     """Run `make <make_target>` and assert all containers become running and healthy."""
     assert_condition(
-        invoke_make_target_in_current_dir(make_target),
+        invoke_make_up_in_current_dir(make_target),
         f"'make {make_target}' command failed",
     )
 
-    result = wait_until_containers_healthy(
-        containers,
-        timeout=constants.MULTIMODAL_VLLM_HEALTHY_TIMEOUT,
-        interval=constants.MULTIMODAL_HEALTH_POLL_INTERVAL,
-    )
-    for name, (status, health) in result["states"].items():
-        logger.info(f"Container {name}: status={status}, health={health}")
+    timeout = constants.MULTIMODAL_HEALTH_TIMEOUT_PER_CONTAINER * len(containers)
     assert_condition(
-        result["success"],
-        f"Containers not running/healthy after 'make {make_target}': "
-        f"{ {n: result['states'][n] for n in result['failing']} }",
+        wait_until_containers_up(containers, timeout=timeout, require_healthy=True),
+        f"Containers not running/healthy within {timeout}s after 'make {make_target}'",
     )
     logger.info(f"✓ All {len(containers)} containers are running and healthy after 'make {make_target}'")
 

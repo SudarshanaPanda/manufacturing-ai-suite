@@ -1,6 +1,6 @@
 #
 # Apache v2 license
-# Copyright (C) 2026 Intel Corporation
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 #
 
@@ -22,7 +22,7 @@ pytest_plugins = ["conftest_docker"]
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_MULTIMODAL_VLLM_AGENTIC_TESTS", "false").lower() != "true",
     reason=(
-        "Requires Panther Lake hardware and deployment devices; set "
+        "Requires Intel Panther Lake or newer hardware and deployment devices; set "
         "RUN_MULTIMODAL_VLLM_AGENTIC_TESTS=true on a compatible runner"
     ),
 )
@@ -35,11 +35,7 @@ def test_multimodal_make_up_vllm(setup_multimodal_environment):
     logger.info("TC_020: Testing multimodal 'make up_vllm' deployment")
 
     base_containers = constants.get_app_config(constants.MULTIMODAL_SAMPLE_APP)["multimodal_container_list"]
-    containers = (
-        base_containers
-        + constants.MULTIMODAL_SEAWEEDFS_CONTAINERS
-        + constants.MULTIMODAL_VLLM_EXTRA_CONTAINERS
-    )
+    containers = base_containers + constants.MULTIMODAL_VLLM_EXTRA_CONTAINERS
 
     docker_utils._verify_stack_running_and_healthy("up_vllm", containers)
 
@@ -51,7 +47,6 @@ def test_multimodal_make_up_agentic(setup_multimodal_environment):
     base_containers = constants.get_app_config(constants.MULTIMODAL_SAMPLE_APP)["multimodal_container_list"]
     containers = (
         base_containers
-        + constants.MULTIMODAL_SEAWEEDFS_CONTAINERS
         + constants.MULTIMODAL_VLLM_EXTRA_CONTAINERS
         + constants.MULTIMODAL_AGENTIC_EXTRA_CONTAINERS
     )

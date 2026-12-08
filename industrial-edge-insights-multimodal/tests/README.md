@@ -21,8 +21,12 @@
 3. To run the `make up_vllm` and `make up_agentic` deployment tests:
 
    > [!NOTE]
-   > These tests require an Intel Panther Lake system and are skipped unless
+   > These tests require an Intel Panther Lake or newer system and are skipped unless
    > `RUN_MULTIMODAL_VLLM_AGENTIC_TESTS=true` is set.
+
+   > [!WARNING]
+   > Use a disposable deployment. Back up `.env` and deployment data before running these tests.
+   > The tests overwrite credentials and remove existing Compose containers and named volumes, including SeaweedFS data.
 
    ```sh
    RUN_MULTIMODAL_VLLM_AGENTIC_TESTS=true pytest -s test_docker_deployment_agentic_vllm.py
