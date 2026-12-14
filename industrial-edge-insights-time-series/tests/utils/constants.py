@@ -227,10 +227,30 @@ SAMPLE_APPS_CONFIG = {
             CONTAINERS["dlstreamer"]["name"],
             CONTAINERS["mediamtx"]["name"],
             CONTAINERS["coturn"]["name"],
-            CONTAINERS["nginx_proxy"]["name"]
+            CONTAINERS["nginx_proxy"]["name"],
+            # Long-running SeaweedFS services (the one-shot seaweedfs-volumes-init is excluded)
+            CONTAINERS["seaweedfs_master"]["name"],
+            CONTAINERS["seaweedfs_volume"]["name"],
+            CONTAINERS["seaweedfs_filer"]["name"],
+            CONTAINERS["seaweedfs_s3"]["name"]
         ]
     }
 }
+# Additional containers started by `make up_vllm` (on top of the base multimodal list)
+MULTIMODAL_VLLM_EXTRA_CONTAINERS = [
+    "vllm-server",
+    "multimodal-agentic-ui",
+]
+# Additional containers started by `make up_agentic` (on top of the vLLM list)
+MULTIMODAL_AGENTIC_EXTRA_CONTAINERS = [
+    "apm-agent",
+    "apm-llm",
+    "apm-model-download",
+    "apm-metrics",
+    "apm-prometheus",
+]
+MULTIMODAL_HEALTH_TIMEOUT_PER_CONTAINER = int(os.getenv("MULTIMODAL_HEALTH_TIMEOUT_PER_CONTAINER", "60"))  # seconds; total wait scales with stack size, raise on slow systems
+
 # Alert configurations from main branch
 MQTT_ALERT =  {
                     "mqtt_broker_host": "ia-mqtt-broker",
