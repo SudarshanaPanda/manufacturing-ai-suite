@@ -2,7 +2,7 @@
 
 ## Version 2.9.0 (Pallet Defect Detection) and Version 1.5.0 (PCB Anomaly Detection)
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 **Improved**:
 

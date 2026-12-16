@@ -2,7 +2,7 @@
 
 ## Version 2026.3
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 This release introduces **AI agent skills for deploying the application and Model Context Protocol (MCP) server**, **AI agent skills for building the Time Series sample application**, **Docker Compose-only deployment**, adds **Ubuntu 26.04 GPU support** and **2026.3.0 service images**, alongside reliability fixes and documentation improvements.
 

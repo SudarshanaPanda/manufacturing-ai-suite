@@ -2,7 +2,7 @@
 
 ## Version 2026.3
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 This release adds **authentication for the SeaweedFS filer UI**, **AI agent skills for deploying the application and Model Context Protocol (MCP) server**, **AI agent skills for building the multimodal sample application** and adds **Ubuntu 26.04 deployment support**. It also updates the agentic workflow's Large Language Model (LLM) for better results, preserves SeaweedFS data across restarts, and includes bug fixes and documentation improvements.
 
