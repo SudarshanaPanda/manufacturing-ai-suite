@@ -261,7 +261,7 @@ jobs:
       packages: read
       security-events: write
       actions: read
-    uses: ./.github/workflows/industrial-edge-insights-time-series-scans.yml
+    uses: $/.github/workflows/industrial-edge-insights-time-series-scans.yml
     with:
       target: all-scans
       application: ${{ github.event_name == 'pull_request' && needs.filter-scan-paths.outputs.edge-insights != 'true' && 'factory-defects' || 'both' }}

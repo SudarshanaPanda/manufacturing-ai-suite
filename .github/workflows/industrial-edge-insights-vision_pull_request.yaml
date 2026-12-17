@@ -219,8 +219,10 @@ jobs:
 
       - name: Enforce Bandit result
         if: always()
+        env:
+          BANDIT_EXIT_CODE: ${{ steps.run_bandit.outputs.exit_code }}
         run: |
-          case "${{ steps.run_bandit.outputs.exit_code }}" in
+          case "$BANDIT_EXIT_CODE" in
             0) exit 0 ;;
             1)
               high_count=$(jq -r '[.results[] | select(.issue_severity == "HIGH")] | length' bandit_report.json)
@@ -230,8 +232,8 @@ jobs:
               fi
               ;;
             *)
-              echo "::error title=Bandit Execution Failed::Bandit exited with code ${{ steps.run_bandit.outputs.exit_code }}."
-              exit "${{ steps.run_bandit.outputs.exit_code }}"
+              echo "::error title=Bandit Execution Failed::Bandit exited with code $BANDIT_EXIT_CODE."
+              exit "$BANDIT_EXIT_CODE"
               ;;
           esac
 
@@ -243,7 +245,7 @@ jobs:
           path: bandit_report.json
 
   sanity:
-    uses: ./.github/workflows/industrial-edge-insights-vision_sanity.yaml
+    uses: $/.github/workflows/industrial-edge-insights-vision_sanity.yaml
     with:
       branch: ${{ github.sha }}
     permissions:
