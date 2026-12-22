@@ -4,21 +4,21 @@
 /SECURITY.md        @xwu2intel
 /README.md          @xwu2intel @hteeyeoh @ajagadi1 @vkb1  @open-edge-platform/open-edge-platform-docs-write
 
-/hmi-augmented-worker/                          @hteeyeoh @madhuri-rai07 @bharagha @xwu2intel
-/hmi-augmented-worker/docs/                     @hteeyeoh @madhuri-rai07 @bharagha @xwu2intel  @open-edge-platform/open-edge-platform-docs-write
-/hmi-augmented-worker/README.md                 @hteeyeoh @madhuri-rai07 @bharagha @xwu2intel  @open-edge-platform/open-edge-platform-docs-write
+/hmi-augmented-worker/                          @bharagha @xwu2intel @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda @ajagadi1
+/hmi-augmented-worker/docs/                     @bharagha @xwu2intel  @open-edge-platform/open-edge-platform-docs-write @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda @ajagadi1
+/hmi-augmented-worker/README.md                 @bharagha @xwu2intel  @open-edge-platform/open-edge-platform-docs-write @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda @ajagadi1
 
-/factory-defects-inspector-agent/               @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux
-/factory-defects-inspector-agent/docs/          @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/factory-defects-inspector-agent/README.md     @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/.github/workflows/industrial-edge-insights-time-series*.yml           @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux
-/industrial-edge-insights-multimodal/            @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux
-/industrial-edge-insights-multimodal/docs/       @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-multimodal/README.md   @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-time-series/           @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux
-/industrial-edge-insights-time-series/docs/      @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-time-series/README.md  @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @rashmihe @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-vision/                @ajagadi1 @sugnanprabhu @rrajore @sajeevrajput @xwu2intel
-/industrial-edge-insights-vision/docs/           @ajagadi1 @sugnanprabhu @rrajore @sajeevrajput @xwu2intel  @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-vision/README.md       @ajagadi1 @sugnanprabhu @rrajore @sajeevrajput @xwu2intel  @open-edge-platform/open-edge-platform-docs-write
-/industrial-edge-insights-vision/**/README.md    @ajagadi1 @sugnanprabhu @rrajore @sajeevrajput @xwu2intel  @open-edge-platform/open-edge-platform-docs-write
+/factory-defects-inspector-agent/               @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux  @ajagadi1
+/factory-defects-inspector-agent/docs/          @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/factory-defects-inspector-agent/README.md     @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/.github/workflows/industrial-edge-insights-time-series*.yml           @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux  @ajagadi1
+/industrial-edge-insights-multimodal/            @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux  @ajagadi1
+/industrial-edge-insights-multimodal/docs/       @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/industrial-edge-insights-multimodal/README.md   @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/industrial-edge-insights-time-series/           @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux  @ajagadi1
+/industrial-edge-insights-time-series/docs/      @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/industrial-edge-insights-time-series/README.md  @vkb1 @sathyendranv @pooja-intel @xwu2intel @SudarshanaPanda @tanvidhola-ux @open-edge-platform/open-edge-platform-docs-write  @ajagadi1
+/industrial-edge-insights-vision/                @ajagadi1 @xwu2intel @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda
+/industrial-edge-insights-vision/docs/           @ajagadi1 @xwu2intel  @open-edge-platform/open-edge-platform-docs-write @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda
+/industrial-edge-insights-vision/README.md       @ajagadi1 @xwu2intel  @open-edge-platform/open-edge-platform-docs-write @vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda
+/industrial-edge-insights-vision/**/README.md    @ajagadi1@vkb1 @sathyendranv @pooja-intel @tanvidhola-ux @SudarshanaPanda @open-edge-platform/open-edge-platform-docs-write
