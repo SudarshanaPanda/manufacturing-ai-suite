@@ -249,6 +249,10 @@ MULTIMODAL_AGENTIC_EXTRA_CONTAINERS = [
     "apm-metrics",
     "apm-prometheus",
 ]
+# Additional container started by `make up_agentic MCP=true`
+MULTIMODAL_MCP_SERVER_CONTAINER = "multimodal-mcp-server"
+MULTIMODAL_VLLM_READY_TIMEOUT = int(os.getenv("MULTIMODAL_VLLM_READY_TIMEOUT", "1200"))  # seconds; vllm-server takes ~10 min to load the model
+MULTIMODAL_AGENT_RUN_TIMEOUT = int(os.getenv("MULTIMODAL_AGENT_RUN_TIMEOUT", "600"))  # seconds for a run_agent run to complete
 MULTIMODAL_HEALTH_TIMEOUT_PER_CONTAINER = int(os.getenv("MULTIMODAL_HEALTH_TIMEOUT_PER_CONTAINER", "60"))  # seconds; total wait scales with stack size, raise on slow systems
 
 # Alert configurations from main branch

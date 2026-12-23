@@ -857,9 +857,9 @@ def fetch_mcp_gateway_certificate(dest_path, container_name=CONTAINERS["nginx_pr
         time.sleep(3)
 
 
-def setup_mcp_example_client(venv_dir):
+def setup_mcp_example_client(venv_dir, app_dir=None):
     """Create a virtualenv with the MCP example client's requirements; returns its python path or None."""
-    example_dir = os.path.join(constants.EDGE_AI_SUITES_DIR, "mcp-server", "example")
+    example_dir = os.path.join(app_dir or constants.EDGE_AI_SUITES_DIR, "mcp-server", "example")
     venv_python = os.path.join(venv_dir, "bin", "python")
     steps = [
         [sys.executable, "-m", "venv", venv_dir],
@@ -873,9 +873,9 @@ def setup_mcp_example_client(venv_dir):
     return venv_python
 
 
-def run_mcp_example_client(venv_python, tool, mcp_url, ca_file, arguments=None, timeout=360):
+def run_mcp_example_client(venv_python, tool, mcp_url, ca_file, arguments=None, timeout=360, app_dir=None):
     """Run mcp-server/example/example_client.py for one tool; returns exit code, output and parsed JSON."""
-    client_path = os.path.join(constants.EDGE_AI_SUITES_DIR, "mcp-server", "example", "example_client.py")
+    client_path = os.path.join(app_dir or constants.EDGE_AI_SUITES_DIR, "mcp-server", "example", "example_client.py")
     command = [venv_python, client_path, tool]
     if arguments is not None:
         command += ["--arguments", json.dumps(arguments)]
@@ -890,9 +890,9 @@ def run_mcp_example_client(venv_python, tool, mcp_url, ca_file, arguments=None, 
     return {"returncode": result.returncode, "stdout": result.stdout, "stderr": result.stderr, "data": data}
 
 
-def call_mcp_tool(venv_python, tool, mcp_url, ca_file, arguments=None):
+def call_mcp_tool(venv_python, tool, mcp_url, ca_file, arguments=None, app_dir=None):
     """Run one example_client tool, log its terminal output and return the parsed JSON."""
-    result = run_mcp_example_client(venv_python, tool, mcp_url, ca_file, arguments)
+    result = run_mcp_example_client(venv_python, tool, mcp_url, ca_file, arguments, app_dir=app_dir)
     logger.info(f"example_client {tool} (exit code {result['returncode']}):\n{result['stdout']}")
     if result["stderr"]:
         logger.info(f"example_client {tool} stderr:\n{result['stderr']}")
